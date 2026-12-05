@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulse — News Aggregator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="brand-mark">P</span><span>pulse<span class="brand-dot">.</span><small>YOUR NEWS, IN ONE PLACE</small></span></a>
+  <form class="search" method="get" action="/">
+    <span>⌕</span><input name="q" value="{{ search }}" placeholder="Search headlines, sources...">
+    {% if selected != 'All' %}<input type="hidden" name="category" value="{{ selected }}">{% endif %}
+    <button type="submit">Search</button>
+  </form>
+  <form method="post" action="/refresh"><button class="refresh-btn" type="submit">↻ <span>Refresh feeds</span></button></form>
+</header>
+
+<main class="shell">
+  <section class="hero">
+    <div><div class="eyebrow"><span class="live-dot"></span> LIVE NEWS READER</div>
+      <h1>Stay curious.<br><em>Stay informed.</em></h1>
+      <p>One clear view of the stories shaping your world.</p>
+    </div>
+    <div class="hero-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="globe">◎</div><span class="art-label">THE DAILY SIGNAL</span></div>
+  </section>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}<div class="messages">{% for kind, message in messages %}<div class="flash {{ kind }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+  {% endwith %}
+
+  <section class="stats">
+    <div class="stat"><span class="stat-icon">▤</span><div><strong>{{ total }}</strong><small>ARTICLES COLLECTED</small></div></div>
+    <div class="stat"><span class="stat-icon">◉</span><div><strong>{{ source_count }}</strong><small>NEWS SOURCES</small></div></div>
+    <div class="stat"><span class="stat-icon">↻</span><div><strong>{{ failed_count }}</strong><small>SOURCES WITH ERRORS</small></div></div>
+  </section>
+
+  <section class="content-grid">
+    <div class="feed-column">
+      <div class="section-heading"><div><div class="eyebrow">THE NEWSROOM</div><h2>Latest headlines</h2></div><span class="result-count">{{ articles|length }} stories shown</span></div>
+      <nav class="categories">
+        {% for category in categories %}
+          <a class="{% if selected == category %}active{% endif %}" href="{{ url_for('index', category=category, q=search) }}">{{ category }}</a>
+        {% endfor %}
+      </nav>
+      {% if articles %}
+        <div class="article-list">
+        {% for article in articles %}
+          <article class="article">
+            <div class="article-top"><span class="tag tag-{{ article.category|lower }}">{{ article.category }}</span><span class="source">{{ article.source_name }}</span></div>
+            <h3><a href="{{ article.url }}" target="_blank" rel="noopener noreferrer">{{ article.title }}</a></h3>
+            {% if article.summary %}<p>{{ article.summary }}</p>{% endif %}
+            <div class="article-bottom"><time>{{ article.published }}</time><a href="{{ article.url }}" target="_blank" rel="noopener noreferrer">Read original story ↗</a></div>
+          </article>
+        {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty"><div class="empty-icon">⌁</div><h3>No headlines yet</h3><p>Refresh your feeds to collect the latest stories, or change your search/filter.</p><form method="post" action="/refresh"><button class="primary-btn">Fetch news now</button></form></div>
+      {% endif %}
+    </div>
+
+    <aside class="sidebar">
+      <section class="side-card">
+        <div class="side-title"><div><div class="eyebrow">YOUR READING LIST</div><h3>News sources</h3></div><span class="count-pill">{{ source_count }}</span></div>
+        <p class="side-intro">RSS feeds currently monitored by Pulse.</p>
+        <div class="source-list">
+          {% for source in sources %}
+          <div class="source-item">
+            <div class="source-status {% if source.status == 'Failed' %}bad{% elif source.last_updated %}good{% endif %}"></div>
+            <div class="source-info"><strong>{{ source.name }}</strong><small>{{ source.status }}{% if source.error %} · {{ source.error }}{% endif %}</small></div>
+            <form method="post" action="{{ url_for('delete_source', source_id=source.id) }}" onsubmit="return confirm('Remove this source?')"><button class="remove-btn" title="Remove source">×</button></form>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      <section class="side-card add-card">
+        <div class="eyebrow">EXPAND YOUR WORLD</div><h3>Add an RSS source</h3>
+        <form method="post" action="/sources" class="add-form">
+          <label>Source name</label><input name="name" placeholder="e.g. My News Feed" required>
+          <label>RSS feed URL</label><input name="url" type="url" placeholder="https://example.com/rss.xml" required>
+          <button class="primary-btn" type="submit">+ Add source</button>
+        </form>
+        <p class="hint">Use a publicly accessible RSS or Atom feed. Only collect content you are permitted to access.</p>
+      </section>
+      <div class="note-card"><span>✦</span><p><strong>Read beyond the headline.</strong><br>Pulse links directly to publishers so you can explore the full story at its original source.</p></div>
+    </aside>
+  </section>
+  <footer> PULSE NEWS AGGREGATOR <span>Built with Python · Flask · SQLite</span><span>© {{ year }}</span></footer>
+</main>
+</body>
+</html>
